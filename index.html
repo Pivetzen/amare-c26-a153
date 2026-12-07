@@ -281,6 +281,44 @@
 
     </main>
 
+    <!-- MODAL DAR BAIXA / DETALHES DO PAGAMENTO -->
+    <div id="modal-baixa" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl transform transition-all">
+            <div class="bg-emerald-700 text-white px-5 py-4 flex justify-between items-center">
+                <span class="text-sm font-bold tracking-wider">✓ CONFIRMAR PAGAMENTO</span>
+                <button onclick="fecharModalBaixa()" class="bg-black/20 hover:bg-black/30 text-white w-8 h-8 rounded-full flex items-center justify-center transition cursor-pointer text-xs font-bold">✕</button>
+            </div>
+            <form onsubmit="confirmarBaixaPagamento(event)" class="p-6 space-y-4">
+                <div class="bg-stone-50 border border-stone-200 rounded-2xl p-3.5 text-xs space-y-1">
+                    <p id="baixa-info-casal" class="font-bold text-stone-900 text-sm"></p>
+                    <p id="baixa-info-parcela" class="text-stone-600"></p>
+                    <p id="baixa-info-obs" class="text-red-800 font-semibold"></p>
+                </div>
+
+                <div>
+                    <label for="baixa-data" class="block text-xs font-semibold text-stone-700 mb-1">Quando foi feito o pagamento? (Data Pagamento)</label>
+                    <input type="date" id="baixa-data" required class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                </div>
+
+                <div>
+                    <label for="baixa-forma" class="block text-xs font-semibold text-stone-700 mb-1">Como foi feito o pagamento?</label>
+                    <select id="baixa-forma" required class="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                        <option value="Pix">Pix</option>
+                        <option value="Dinheiro">Dinheiro</option>
+                        <option value="Transferência">Transferência</option>
+                        <option value="Cartão">Cartão</option>
+                        <option value="Outro">Outro</option>
+                    </select>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="fecharModalBaixa()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200 transition cursor-pointer">Cancelar</button>
+                    <button type="submit" id="btn-confirmar-baixa" class="px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 transition cursor-pointer shadow">Salvar Pagamento</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- MODAL LOGIN ADMIN -->
     <div id="modal-login-admin" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
         <div class="bg-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl transform transition-all p-6 text-center space-y-4">
@@ -492,7 +530,7 @@
     <script>
         const SPREADSHEET_ID = '1bc_VUUks33mKZ67e3mA3O4SLWW_KN9AzTiUkY5ZaKZc';
         // COLE AQUI A URL DO SEU GOOGLE APPS SCRIPT IMPLANTADO COMO APP DA WEB:
-        const APPS_SCRIPT_URL = 'COLE_SUA_URL_DO_APPS_SCRIPT_AQUI';
+        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxi5kVQrL37_T0RRTaQ3C5fziv-t3iHtNbUHIHIoNGj81sjkmAPs39IIm83kqOKFosElg/exec';
 
         let todosOsCasais = [];
         let todasAsAcoes = [];
@@ -501,6 +539,7 @@
         let senhaSessaoAdmin = '';
         let casaisMensalidadesCache = {};
         let filtrosCardCasal = {};
+        let parcelaPendenteBaixa = null;
 
         function mostrarToast(mensagem, tipo = 'info') {
             const toast = document.getElementById('toast-notificacao');
@@ -652,10 +691,9 @@
             }
         }
 
-        // COMUNICAÇÃO COM O GOOGLE APPS SCRIPT
         async function enviarParaAppsScript(payload) {
             if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes('COLE_SUA_URL')) {
-                mostrarToast('Configure a URL do Google Apps Script no código!', 'erro');
+                mostrarToast('URL não configurada', 'erro');
                 return { status: 'erro', mensagem: 'URL não configurada' };
             }
 
@@ -665,39 +703,109 @@
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify({ ...payload, senha: senhaSessaoAdmin })
                 });
-                const resultado = await resposta.json();
-                return resultado;
+                return await resposta.json();
             } catch (erro) {
                 console.error('Erro na requisição Apps Script:', erro);
                 return { status: 'erro', mensagem: 'Falha de comunicação com o servidor.' };
             }
         }
 
-        async function alternarStatusMensalidade(casal, mes, marcarComoPago, btnElement) {
+        function abrirModalBaixa(cardIndex, itemIndex) {
             if (!isAdmin) return;
-            const textoOriginal = btnElement.innerText;
-            btnElement.disabled = true;
-            btnElement.innerText = 'Salvando...';
+            const dadosCard = casaisMensalidadesCache[cardIndex];
+            if (!dadosCard || !dadosCard.itens[itemIndex]) return;
 
-            const hoje = new Date();
-            const dataHojeStr = `${String(hoje.getDate()).padStart(2, '0')}/${String(hoje.getMonth() + 1).padStart(2, '0')}/${hoje.getFullYear()}`;
+            const item = dadosCard.itens[itemIndex];
+            parcelaPendenteBaixa = { casal: dadosCard.casal, item };
 
+            document.getElementById('baixa-info-casal').innerText = dadosCard.casal;
+            document.getElementById('baixa-info-parcela').innerText = `${item.mes} • ${formatarMoeda(item.valor)}`;
+            document.getElementById('baixa-info-obs').innerText = `Observação: ${item.obsExibicao}`;
+
+            const hojeIso = new Date().toISOString().split('T')[0];
+            document.getElementById('baixa-data').value = hojeIso;
+            document.getElementById('baixa-forma').value = 'Pix';
+
+            document.getElementById('modal-baixa').classList.remove('hidden');
+        }
+
+        function fecharModalBaixa() {
+            parcelaPendenteBaixa = null;
+            document.getElementById('modal-baixa').classList.add('hidden');
+        }
+
+        async function confirmarBaixaPagamento(event) {
+            event.preventDefault();
+            if (!parcelaPendenteBaixa || !isAdmin) return;
+
+            const btn = document.getElementById('btn-confirmar-baixa');
+            const dataIso = document.getElementById('baixa-data').value;
+            const formaPagamento = document.getElementById('baixa-forma').value;
+
+            if (!dataIso) {
+                mostrarToast('Informe a data do pagamento.', 'erro');
+                return;
+            }
+
+            const [ano, mes, dia] = dataIso.split('-');
+            const dataFormatada = `${dia}/${mes}/${ano}`;
+
+            btn.disabled = true;
+            btn.innerText = 'Salvando...';
+
+            const { casal, item } = parcelaPendenteBaixa;
             const res = await enviarParaAppsScript({
                 acao: 'atualizar_mensalidade',
                 casal: casal,
-                mes: mes,
-                pago: marcarComoPago,
-                dataPagamento: dataHojeStr
+                mes: item.mes,
+                valor: item.valor,
+                observacaoOriginal: item.observacaoOriginal,
+                pago: true,
+                dataPagamento: dataFormatada,
+                formaPagamento: formaPagamento
+            });
+
+            btn.disabled = false;
+            btn.innerText = 'Salvar Pagamento';
+
+            if (res.status === 'sucesso') {
+                fecharModalBaixa();
+                mostrarToast(`${res.mensagem} (${dataFormatada} • ${formaPagamento})`, 'sucesso');
+                setTimeout(() => carregarGerenciamentoCompleto(), 1200);
+            } else {
+                mostrarToast(res.mensagem || 'Erro ao salvar pagamento.', 'erro');
+            }
+        }
+
+        async function estornarPagamentoMensalidade(cardIndex, itemIndex, btnElement) {
+            if (!isAdmin) return;
+            const dadosCard = casaisMensalidadesCache[cardIndex];
+            if (!dadosCard || !dadosCard.itens[itemIndex]) return;
+
+            const item = dadosCard.itens[itemIndex];
+            const textoOriginal = btnElement.innerText;
+            btnElement.disabled = true;
+            btnElement.innerText = 'Estornando...';
+
+            const res = await enviarParaAppsScript({
+                acao: 'atualizar_mensalidade',
+                casal: dadosCard.casal,
+                mes: item.mes,
+                valor: item.valor,
+                observacaoOriginal: item.observacaoOriginal,
+                pago: false,
+                dataPagamento: '',
+                formaPagamento: ''
             });
 
             btnElement.disabled = false;
             btnElement.innerText = textoOriginal;
 
             if (res.status === 'sucesso') {
-                mostrarToast(res.mensagem, 'sucesso');
+                mostrarToast('Pagamento estornado na planilha!', 'sucesso');
                 setTimeout(() => carregarGerenciamentoCompleto(), 1200);
             } else {
-                mostrarToast(res.mensagem || 'Erro ao atualizar.', 'erro');
+                mostrarToast(res.mensagem || 'Erro ao estornar.', 'erro');
             }
         }
 
@@ -800,7 +908,6 @@
             }
             filtrosCardCasal[index][tipoFiltro] = !filtrosCardCasal[index][tipoFiltro];
 
-            // Abre automaticamente os detalhes do card ao mexer nos filtros se estiver fechado
             const container = document.getElementById(`detalhes-casal-${index}`);
             const btn = document.getElementById(`btn-casal-${index}`);
             if (container && container.classList.contains('hidden')) {
@@ -816,9 +923,8 @@
             if (!dados) return;
 
             const filtros = filtrosCardCasal[index] || { pagos: true, pendentes: true, aVencer: true };
-            const { casal, itens } = dados;
+            const { itens } = dados;
 
-            // Atualiza visual dos 3 botões de check (V ou X)
             const mapBotoes = [
                 {
                     key: 'pagos',
@@ -851,8 +957,7 @@
                 el.innerHTML = `<span class="font-bold">${ativo ? '✓' : '✕'}</span><span>${b.label}</span>`;
             });
 
-            // Filtra os itens do card
-            const itensFiltrados = itens.filter(item => {
+            const itensComIndice = itens.map((item, itemIdx) => ({ item, itemIdx })).filter(({ item }) => {
                 if (item.estaPago) return filtros.pagos;
                 if (item.ehFuturaNaoVencida) return filtros.aVencer;
                 return filtros.pendentes;
@@ -860,26 +965,23 @@
 
             const contadorEl = document.getElementById(`contador-parcelas-${index}`);
             if (contadorEl) {
-                contadorEl.innerText = itensFiltrados.length === itens.length
+                contadorEl.innerText = itensComIndice.length === itens.length
                     ? `${itens.length} parcela(s)`
-                    : `${itensFiltrados.length} de ${itens.length} parcela(s)`;
+                    : `${itensComIndice.length} de ${itens.length} parcela(s)`;
             }
 
             const containerEl = document.getElementById(`detalhes-casal-${index}`);
             if (!containerEl) return;
 
-            if (itensFiltrados.length === 0) {
+            if (itensComIndice.length === 0) {
                 containerEl.innerHTML = '<p class="text-xs text-stone-400 text-center py-3">Nenhuma parcela para os filtros selecionados.</p>';
                 return;
             }
 
-            containerEl.innerHTML = itensFiltrados.map(item => {
-                const casalEscapado = casal.replace(/'/g, "\\'");
-                const mesEscapado = item.mes.replace(/'/g, "\\'");
-
+            containerEl.innerHTML = itensComIndice.map(({ item, itemIdx }) => {
                 const botaoAcao = item.estaPago
-                    ? `<button onclick="alternarStatusMensalidade('${casalEscapado}', '${mesEscapado}', false, this)" class="text-[11px] font-semibold bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg transition cursor-pointer">Estornar</button>`
-                    : `<button onclick="alternarStatusMensalidade('${casalEscapado}', '${mesEscapado}', true, this)" class="text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg transition cursor-pointer shadow-sm">✓ Dar Baixa</button>`;
+                    ? `<button onclick="estornarPagamentoMensalidade(${index}, ${itemIdx}, this)" class="text-[11px] font-semibold bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg transition cursor-pointer">Estornar</button>`
+                    : `<button onclick="abrirModalBaixa(${index}, ${itemIdx})" class="text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg transition cursor-pointer shadow-sm">✓ Dar Baixa</button>`;
 
                 let cardStyle = 'bg-amber-50/70 border-amber-200';
                 let titleStyle = 'text-amber-900';
@@ -892,7 +994,7 @@
                     titleStyle = 'text-emerald-900';
                     valStyle = 'text-emerald-800';
                     statusStyle = 'text-emerald-700';
-                    statusLabel = `Pago em ${item.dataPagamentoStr || 'OK'}`;
+                    statusLabel = `Pago em ${item.dataPagamentoStr}`;
                 } else if (item.ehFuturaNaoVencida) {
                     cardStyle = 'bg-sky-50/60 border-sky-200';
                     titleStyle = 'text-sky-900';
@@ -901,11 +1003,21 @@
                     statusLabel = item.dataPrevistaStr ? `Vence em ${item.dataPrevistaStr}` : 'A vencer';
                 }
 
+                const obsBadgeClass = item.observacaoOriginal
+                    ? 'bg-red-100 text-red-800 border-red-200'
+                    : 'bg-stone-100 text-stone-600 border-stone-200';
+
                 return `
                     <div class="p-3 rounded-xl border ${cardStyle} text-xs space-y-2">
                         <div class="flex justify-between items-center font-semibold">
                             <span class="${titleStyle}">${item.mes}</span>
                             <span class="${valStyle}">${formatarMoeda(item.valor)}</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-md border ${obsBadgeClass}">
+                                📌 ${item.obsExibicao}
+                            </span>
+                            ${item.dataPrevistaStr ? `<span class="text-[10px] text-stone-400">Prev: ${item.dataPrevistaStr}</span>` : ''}
                         </div>
                         <div class="flex justify-between items-center pt-1 border-t border-black/5">
                             <span class="text-[11px] font-medium ${statusStyle}">
@@ -1545,7 +1657,9 @@
                 const mes = pegarValor(row, ['mes', 'referencia', 'descricao']) || 'Mês';
                 const valor = converterParaNumero(pegarValor(row, ['valor', 'cobrado', 'mensalidade']));
                 const dataPrevistaStr = pegarValor(row, ['prevista', 'data prevista', 'vencimento']);
-                const dataPagamentoStr = pegarValor(row, ['pagamento', 'data pagamento', 'pago em']);
+                const dataPagamentoStr = pegarValor(row, ['pagamento', 'data pagamento', 'pago em']).trim();
+                const observacaoOriginal = pegarValor(row, ['observacao', 'obs']).trim();
+                const obsExibicao = observacaoOriginal || 'Mensalidade';
 
                 const dtPrevista = converterDataParaObjeto(dataPrevistaStr);
                 const dtPagamento = converterDataParaObjeto(dataPagamentoStr);
@@ -1556,7 +1670,7 @@
                 }
 
                 const ehFuturaNaoVencida = (mesFiltroSelecionado === 'TODOS' && dtPrevista && dtPrevista > hoje);
-                const estaPago = Boolean(dtPagamento || (pegarValor(row, ['status']).toLowerCase().includes('pago')));
+                const estaPago = Boolean(dataPagamentoStr && (dtPagamento || dataPagamentoStr.length >= 6));
 
                 if (estaPago) {
                     totalMensalidadesPagas += valor;
@@ -1573,6 +1687,8 @@
                     valor,
                     dataPagamentoStr,
                     dataPrevistaStr,
+                    observacaoOriginal,
+                    obsExibicao,
                     estaPago,
                     ehFuturaNaoVencida
                 });
@@ -1729,12 +1845,14 @@
             const modalOracao = document.getElementById('modal-oracao');
             const modalLogin = document.getElementById('modal-login-admin');
             const modalLancamento = document.getElementById('modal-lancamento');
+            const modalBaixa = document.getElementById('modal-baixa');
 
             if (event.target === modalCasal) fecharModalCasal();
             if (event.target === modalAcao) fecharModalAcao();
             if (event.target === modalOracao) fecharModalOracao();
             if (event.target === modalLogin) fecharModalLoginAdmin();
             if (event.target === modalLancamento) fecharModalLancamento();
+            if (event.target === modalBaixa) fecharModalBaixa();
         }
     </script>
 </body>
