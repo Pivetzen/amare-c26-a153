@@ -228,9 +228,9 @@
                     <h3 class="text-lg font-bold text-stone-900 flex items-center gap-2">
                         <span>💳</span> Mensalidades por Casal
                     </h3>
-                    <span class="text-xs text-stone-500">Clique em "Gerenciar parcelas" para dar baixa ou estornar pagamentos</span>
+                    <span class="text-xs text-stone-500">Use os botões ✓ / ✕ em cada card para filtrar Pagos, Pendentes ou A vencer</span>
                 </div>
-                <div id="grid-mensalidades-casais" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div id="grid-mensalidades-casais" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
                     <p class="text-stone-500">Carregando mensalidades...</p>
                 </div>
             </div>
@@ -492,13 +492,15 @@
     <script>
         const SPREADSHEET_ID = '1bc_VUUks33mKZ67e3mA3O4SLWW_KN9AzTiUkY5ZaKZc';
         // COLE AQUI A URL DO SEU GOOGLE APPS SCRIPT IMPLANTADO COMO APP DA WEB:
-        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxi5kVQrL37_T0RRTaQ3C5fziv-t3iHtNbUHIHIoNGj81sjkmAPs39IIm83kqOKFosElg/exec';
+        const APPS_SCRIPT_URL = 'COLE_SUA_URL_DO_APPS_SCRIPT_AQUI';
 
         let todosOsCasais = [];
         let todasAsAcoes = [];
         let senhaPlanilha = null;
         let isAdmin = false;
         let senhaSessaoAdmin = '';
+        let casaisMensalidadesCache = {};
+        let filtrosCardCasal = {};
 
         function mostrarToast(mensagem, tipo = 'info') {
             const toast = document.getElementById('toast-notificacao');
@@ -693,7 +695,6 @@
 
             if (res.status === 'sucesso') {
                 mostrarToast(res.mensagem, 'sucesso');
-                // Aguarda um instante para o cache CSV do Google Sheets refletir
                 setTimeout(() => carregarGerenciamentoCompleto(), 1200);
             } else {
                 mostrarToast(res.mensagem || 'Erro ao atualizar.', 'erro');
@@ -793,9 +794,132 @@
             }
         }
 
+        function alternarFiltroCardCasal(index, tipoFiltro) {
+            if (!filtrosCardCasal[index]) {
+                filtrosCardCasal[index] = { pagos: true, pendentes: true, aVencer: true };
+            }
+            filtrosCardCasal[index][tipoFiltro] = !filtrosCardCasal[index][tipoFiltro];
+
+            // Abre automaticamente os detalhes do card ao mexer nos filtros se estiver fechado
+            const container = document.getElementById(`detalhes-casal-${index}`);
+            const btn = document.getElementById(`btn-casal-${index}`);
+            if (container && container.classList.contains('hidden')) {
+                container.classList.remove('hidden');
+                if (btn) btn.innerText = 'Ocultar ↑';
+            }
+
+            atualizarParcelasCardCasal(index);
+        }
+
+        function atualizarParcelasCardCasal(index) {
+            const dados = casaisMensalidadesCache[index];
+            if (!dados) return;
+
+            const filtros = filtrosCardCasal[index] || { pagos: true, pendentes: true, aVencer: true };
+            const { casal, itens } = dados;
+
+            // Atualiza visual dos 3 botões de check (V ou X)
+            const mapBotoes = [
+                {
+                    key: 'pagos',
+                    id: `filtro-pago-${index}`,
+                    label: 'Pagos',
+                    ativoClass: 'bg-emerald-50 text-emerald-800 border-emerald-300',
+                    inativoClass: 'bg-stone-50 text-stone-400 border-stone-200'
+                },
+                {
+                    key: 'pendentes',
+                    id: `filtro-pendente-${index}`,
+                    label: 'Pendentes',
+                    ativoClass: 'bg-amber-50 text-amber-800 border-amber-300',
+                    inativoClass: 'bg-stone-50 text-stone-400 border-stone-200'
+                },
+                {
+                    key: 'aVencer',
+                    id: `filtro-avencer-${index}`,
+                    label: 'A vencer',
+                    ativoClass: 'bg-sky-50 text-sky-800 border-sky-300',
+                    inativoClass: 'bg-stone-50 text-stone-400 border-stone-200'
+                }
+            ];
+
+            mapBotoes.forEach(b => {
+                const el = document.getElementById(b.id);
+                if (!el) return;
+                const ativo = filtros[b.key];
+                el.className = `flex-1 py-1.5 px-2 rounded-lg border text-[11px] font-semibold flex items-center justify-center gap-1 transition cursor-pointer select-none ${ativo ? b.ativoClass : b.inativoClass}`;
+                el.innerHTML = `<span class="font-bold">${ativo ? '✓' : '✕'}</span><span>${b.label}</span>`;
+            });
+
+            // Filtra os itens do card
+            const itensFiltrados = itens.filter(item => {
+                if (item.estaPago) return filtros.pagos;
+                if (item.ehFuturaNaoVencida) return filtros.aVencer;
+                return filtros.pendentes;
+            });
+
+            const contadorEl = document.getElementById(`contador-parcelas-${index}`);
+            if (contadorEl) {
+                contadorEl.innerText = itensFiltrados.length === itens.length
+                    ? `${itens.length} parcela(s)`
+                    : `${itensFiltrados.length} de ${itens.length} parcela(s)`;
+            }
+
+            const containerEl = document.getElementById(`detalhes-casal-${index}`);
+            if (!containerEl) return;
+
+            if (itensFiltrados.length === 0) {
+                containerEl.innerHTML = '<p class="text-xs text-stone-400 text-center py-3">Nenhuma parcela para os filtros selecionados.</p>';
+                return;
+            }
+
+            containerEl.innerHTML = itensFiltrados.map(item => {
+                const casalEscapado = casal.replace(/'/g, "\\'");
+                const mesEscapado = item.mes.replace(/'/g, "\\'");
+
+                const botaoAcao = item.estaPago
+                    ? `<button onclick="alternarStatusMensalidade('${casalEscapado}', '${mesEscapado}', false, this)" class="text-[11px] font-semibold bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg transition cursor-pointer">Estornar</button>`
+                    : `<button onclick="alternarStatusMensalidade('${casalEscapado}', '${mesEscapado}', true, this)" class="text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg transition cursor-pointer shadow-sm">✓ Dar Baixa</button>`;
+
+                let cardStyle = 'bg-amber-50/70 border-amber-200';
+                let titleStyle = 'text-amber-900';
+                let valStyle = 'text-amber-800';
+                let statusStyle = 'text-amber-700';
+                let statusLabel = 'Pendente';
+
+                if (item.estaPago) {
+                    cardStyle = 'bg-emerald-50/70 border-emerald-200';
+                    titleStyle = 'text-emerald-900';
+                    valStyle = 'text-emerald-800';
+                    statusStyle = 'text-emerald-700';
+                    statusLabel = `Pago em ${item.dataPagamentoStr || 'OK'}`;
+                } else if (item.ehFuturaNaoVencida) {
+                    cardStyle = 'bg-sky-50/60 border-sky-200';
+                    titleStyle = 'text-sky-900';
+                    valStyle = 'text-sky-800';
+                    statusStyle = 'text-sky-700';
+                    statusLabel = item.dataPrevistaStr ? `Vence em ${item.dataPrevistaStr}` : 'A vencer';
+                }
+
+                return `
+                    <div class="p-3 rounded-xl border ${cardStyle} text-xs space-y-2">
+                        <div class="flex justify-between items-center font-semibold">
+                            <span class="${titleStyle}">${item.mes}</span>
+                            <span class="${valStyle}">${formatarMoeda(item.valor)}</span>
+                        </div>
+                        <div class="flex justify-between items-center pt-1 border-t border-black/5">
+                            <span class="text-[11px] font-medium ${statusStyle}">
+                                ${statusLabel}
+                            </span>
+                            ${botaoAcao}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
         async function buscarAbaPlanilha(nomeAba) {
             try {
-                // Adiciona timestamp para evitar cache agressivo do navegador após edições
                 const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(nomeAba)}&_t=${Date.now()}`;
                 const resposta = await fetch(url);
                 const textoCsv = await resposta.text();
@@ -1431,9 +1555,7 @@
                     return;
                 }
 
-                // Se estiver em "TODOS", oculta mensalidades futuras ainda não vencidas no cálculo de pendentes
                 const ehFuturaNaoVencida = (mesFiltroSelecionado === 'TODOS' && dtPrevista && dtPrevista > hoje);
-
                 const estaPago = Boolean(dtPagamento || (pegarValor(row, ['status']).toLowerCase().includes('pago')));
 
                 if (estaPago) {
@@ -1458,65 +1580,62 @@
 
             const gridCasais = document.getElementById('grid-mensalidades-casais');
             const nomesCasais = Object.keys(casaisMap);
+            casaisMensalidadesCache = {};
 
             if (nomesCasais.length === 0) {
                 gridCasais.innerHTML = '<p class="text-stone-500 col-span-full">Nenhuma mensalidade encontrada para o período selecionado.</p>';
             } else {
                 gridCasais.innerHTML = nomesCasais.map((casal, index) => {
                     const itens = casaisMap[casal];
+                    casaisMensalidadesCache[index] = { casal, itens };
+
+                    if (!filtrosCardCasal[index]) {
+                        filtrosCardCasal[index] = { pagos: true, pendentes: true, aVencer: true };
+                    }
+                    const f = filtrosCardCasal[index];
+
                     const pendenciasVencidas = itens.filter(i => !i.estaPago && !i.ehFuturaNaoVencida);
                     const todosPagos = pendenciasVencidas.length === 0;
                     const containerId = `detalhes-casal-${index}`;
                     const btnId = `btn-casal-${index}`;
 
-                    const itensHtml = itens.map(item => {
-                        const casalEscapado = casal.replace(/'/g, "\\'");
-                        const mesEscapado = item.mes.replace(/'/g, "\\'");
-
-                        const botaoAcao = item.estaPago
-                            ? `<button onclick="alternarStatusMensalidade('${casalEscapado}', '${mesEscapado}', false, this)" class="text-[11px] font-semibold bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg transition cursor-pointer">Estornar</button>`
-                            : `<button onclick="alternarStatusMensalidade('${casalEscapado}', '${mesEscapado}', true, this)" class="text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg transition cursor-pointer shadow-sm">✓ Dar Baixa</button>`;
-
-                        return `
-                            <div class="p-3 rounded-xl border ${item.estaPago ? 'bg-emerald-50/70 border-emerald-200' : 'bg-amber-50/70 border-amber-200'} text-xs space-y-2">
-                                <div class="flex justify-between items-center font-semibold">
-                                    <span class="${item.estaPago ? 'text-emerald-900' : 'text-amber-900'}">${item.mes}</span>
-                                    <span class="${item.estaPago ? 'text-emerald-800' : 'text-amber-800'}">${formatarMoeda(item.valor)}</span>
-                                </div>
-                                <div class="flex justify-between items-center pt-1 border-t border-black/5">
-                                    <span class="text-[11px] font-medium ${item.estaPago ? 'text-emerald-700' : 'text-amber-700'}">
-                                        ${item.estaPago ? `Pago em ${item.dataPagamentoStr || 'OK'}` : (item.ehFuturaNaoVencida ? 'A vencer' : 'Pendente')}
-                                    </span>
-                                    ${botaoAcao}
-                                </div>
-                            </div>
-                        `;
-                    }).join('');
-
                     return `
                         <div class="bg-white border border-stone-200 rounded-2xl p-5 shadow-sm transition space-y-3">
                             <div>
-                                <div class="flex justify-between items-center border-b border-stone-100 pb-2">
-                                    <h4 class="font-bold text-stone-900 text-base">${casal}</h4>
-                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${todosPagos ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                                <div class="flex justify-between items-start gap-2 border-b border-stone-100 pb-2.5">
+                                    <h4 class="font-bold text-stone-900 text-base leading-snug">${casal}</h4>
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-md whitespace-nowrap flex-shrink-0 ${todosPagos ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
                                         ${todosPagos ? 'EM DIA' : `${pendenciasVencidas.length} PENDÊNCIA(S)`}
                                     </span>
                                 </div>
                             </div>
 
+                            <!-- 3 Botões de Filtro (Check ✓ ou ✕) -->
+                            <div class="flex items-center gap-1.5">
+                                <button id="filtro-pago-${index}" onclick="alternarFiltroCardCasal(${index}, 'pagos')" class="flex-1 py-1.5 px-2 rounded-lg border text-[11px] font-semibold flex items-center justify-center gap-1 transition cursor-pointer select-none ${f.pagos ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-stone-50 text-stone-400 border-stone-200'}">
+                                    <span class="font-bold">${f.pagos ? '✓' : '✕'}</span><span>Pagos</span>
+                                </button>
+                                <button id="filtro-pendente-${index}" onclick="alternarFiltroCardCasal(${index}, 'pendentes')" class="flex-1 py-1.5 px-2 rounded-lg border text-[11px] font-semibold flex items-center justify-center gap-1 transition cursor-pointer select-none ${f.pendentes ? 'bg-amber-50 text-amber-800 border-amber-300' : 'bg-stone-50 text-stone-400 border-stone-200'}">
+                                    <span class="font-bold">${f.pendentes ? '✓' : '✕'}</span><span>Pendentes</span>
+                                </button>
+                                <button id="filtro-avencer-${index}" onclick="alternarFiltroCardCasal(${index}, 'aVencer')" class="flex-1 py-1.5 px-2 rounded-lg border text-[11px] font-semibold flex items-center justify-center gap-1 transition cursor-pointer select-none ${f.aVencer ? 'bg-sky-50 text-sky-800 border-sky-300' : 'bg-stone-50 text-stone-400 border-stone-200'}">
+                                    <span class="font-bold">${f.aVencer ? '✓' : '✕'}</span><span>A vencer</span>
+                                </button>
+                            </div>
+
                             <div class="flex justify-between items-center">
-                                <span class="text-[11px] text-stone-400">${itens.length} parcela(s)</span>
+                                <span id="contador-parcelas-${index}" class="text-[11px] text-stone-400">${itens.length} parcela(s)</span>
                                 <button id="${btnId}" onclick="alternarDetalhes('${containerId}', '${btnId}')" class="text-xs text-red-700 hover:text-red-800 font-semibold cursor-pointer underline">
                                     Gerenciar / Ver ↓
                                 </button>
                             </div>
 
-                            <div id="${containerId}" class="hidden space-y-2 pt-2 border-t border-stone-100 max-h-72 overflow-y-auto pr-1">
-                                ${itensHtml}
-                            </div>
+                            <div id="${containerId}" class="hidden space-y-2 pt-2 border-t border-stone-100 max-h-72 overflow-y-auto pr-1"></div>
                         </div>
                     `;
                 }).join('');
+
+                nomesCasais.forEach((_, index) => atualizarParcelasCardCasal(index));
             }
 
             let totalOutrasReceitas = 0;
