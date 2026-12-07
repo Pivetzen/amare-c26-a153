@@ -206,6 +206,22 @@
                 </div>
             </div>
 
+            <!-- Card Arrecadado por Observação (Mensalidade, Retiro e Outras) -->
+            <div class="bg-white rounded-2xl border border-stone-200 p-6 shadow-sm space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-100 pb-3">
+                    <div>
+                        <h3 class="font-bold text-stone-900 text-sm sm:text-base flex items-center gap-2">
+                            <span>📌</span> Arrecadado por Tipo / Observação
+                        </h3>
+                        <p class="text-xs text-stone-500">Total pago na aba Mensalidades separado por Mensalidade, Retiro e demais observações</p>
+                    </div>
+                    <span id="total-arrecadado-observacoes" class="text-sm font-bold text-emerald-800 bg-emerald-50 px-3 py-1 rounded-xl border border-emerald-200 w-max">R$ 0,00</span>
+                </div>
+                <div id="grid-arrecadado-observacoes" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <p class="text-stone-400 text-xs col-span-full">Carregando totais por observação...</p>
+                </div>
+            </div>
+
             <!-- Ações Rápidas de Lançamento (Apps Script) -->
             <div class="bg-white rounded-2xl border border-stone-200 p-5 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div>
@@ -539,6 +555,10 @@
         let casaisMensalidadesCache = {};
         let filtrosCardCasal = {};
         let parcelaPendenteBaixa = null;
+
+        function criarFiltroPadraoCard() {
+            return { pagos: false, pendentes: true, aVencer: false };
+        }
 
         function mostrarToast(mensagem, tipo = 'info') {
             const toast = document.getElementById('toast-notificacao');
@@ -903,7 +923,7 @@
 
         function alternarFiltroCardCasal(index, tipoFiltro) {
             if (!filtrosCardCasal[index]) {
-                filtrosCardCasal[index] = { pagos: true, pendentes: true, aVencer: true };
+                filtrosCardCasal[index] = criarFiltroPadraoCard();
             }
             filtrosCardCasal[index][tipoFiltro] = !filtrosCardCasal[index][tipoFiltro];
 
@@ -921,7 +941,7 @@
             const dados = casaisMensalidadesCache[index];
             if (!dados) return;
 
-            const filtros = filtrosCardCasal[index] || { pagos: true, pendentes: true, aVencer: true };
+            const filtros = filtrosCardCasal[index] || criarFiltroPadraoCard();
             const { itens } = dados;
 
             const mapBotoes = [
@@ -1024,6 +1044,67 @@
                             </span>
                             ${botaoAcao}
                         </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderizarArrecadadoObservacoes(arrecadadoPorObs, totalMensalidadesPagas) {
+            const gridObs = document.getElementById('grid-arrecadado-observacoes');
+            const totalEl = document.getElementById('total-arrecadado-observacoes');
+            if (!gridObs || !totalEl) return;
+
+            totalEl.innerText = formatarMoeda(totalMensalidadesPagas);
+
+            const chavesOrdenadas = Object.keys(arrecadadoPorObs).sort((a, b) => {
+                const normA = a.toLowerCase();
+                const normB = b.toLowerCase();
+                if (normA === 'mensalidade') return -1;
+                if (normB === 'mensalidade') return 1;
+                if (normA === 'retiro') return -1;
+                if (normB === 'retiro') return 1;
+                return a.localeCompare(b, 'pt-BR');
+            });
+
+            if (chavesOrdenadas.length === 0) {
+                gridObs.innerHTML = `
+                    <div class="bg-stone-50 border border-stone-200 rounded-xl p-3.5 text-xs text-stone-500 col-span-full">
+                        Nenhuma mensalidade paga no período selecionado.
+                    </div>
+                `;
+                return;
+            }
+
+            gridObs.innerHTML = chavesOrdenadas.map(rotulo => {
+                const info = arrecadadoPorObs[rotulo];
+                const isRetiro = rotulo.toLowerCase().includes('retiro');
+                const isMensalidade = rotulo.toLowerCase() === 'mensalidade';
+
+                const cardClass = isRetiro
+                    ? 'bg-amber-50/70 border-amber-200'
+                    : isMensalidade
+                        ? 'bg-emerald-50/70 border-emerald-200'
+                        : 'bg-sky-50/70 border-sky-200';
+
+                const labelClass = isRetiro
+                    ? 'text-amber-800'
+                    : isMensalidade
+                        ? 'text-emerald-800'
+                        : 'text-sky-800';
+
+                const valClass = isRetiro
+                    ? 'text-amber-900'
+                    : isMensalidade
+                        ? 'text-emerald-900'
+                        : 'text-sky-900';
+
+                return `
+                    <div class="p-3.5 rounded-xl border ${cardClass} flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <span class="text-xs font-bold block truncate ${labelClass}">📌 ${rotulo}</span>
+                            <span class="text-[11px] text-stone-500 block">${info.qtd} pagamento(s)</span>
+                        </div>
+                        <span class="text-sm sm:text-base font-bold whitespace-nowrap ${valClass}">${formatarMoeda(info.total)}</span>
                     </div>
                 `;
             }).join('');
@@ -1648,7 +1729,7 @@
 
             let totalMensalidadesPagas = 0;
             let totalMensalidadesPendentes = 0;
-
+            const arrecadadoPorObs = {};
             const casaisMap = {};
 
             mensalidadesBrutas.forEach(row => {
@@ -1673,6 +1754,11 @@
 
                 if (estaPago) {
                     totalMensalidadesPagas += valor;
+                    if (!arrecadadoPorObs[obsExibicao]) {
+                        arrecadadoPorObs[obsExibicao] = { total: 0, qtd: 0 };
+                    }
+                    arrecadadoPorObs[obsExibicao].total += valor;
+                    arrecadadoPorObs[obsExibicao].qtd += 1;
                 } else if (!ehFuturaNaoVencida) {
                     totalMensalidadesPendentes += valor;
                 }
@@ -1693,6 +1779,8 @@
                 });
             });
 
+            renderizarArrecadadoObservacoes(arrecadadoPorObs, totalMensalidadesPagas);
+
             const gridCasais = document.getElementById('grid-mensalidades-casais');
             const nomesCasais = Object.keys(casaisMap);
             casaisMensalidadesCache = {};
@@ -1705,7 +1793,7 @@
                     casaisMensalidadesCache[index] = { casal, itens };
 
                     if (!filtrosCardCasal[index]) {
-                        filtrosCardCasal[index] = { pagos: true, pendentes: true, aVencer: true };
+                        filtrosCardCasal[index] = criarFiltroPadraoCard();
                     }
                     const f = filtrosCardCasal[index];
 
