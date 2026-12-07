@@ -182,43 +182,39 @@
                 </div>
             </div>
 
-            <!-- Resumo Financeiro Geral -->
+            <!-- Resumo Financeiro Geral (Cards Clicáveis com Popups) -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div class="bg-emerald-50 p-5 rounded-2xl border border-emerald-200 shadow-sm">
-                    <span class="text-xs font-semibold text-emerald-700 uppercase tracking-wider block">Receitas Realizadas</span>
+                <button type="button" onclick="abrirModalReceitasRealizadas()" class="text-left bg-emerald-50 hover:bg-emerald-100/70 p-5 rounded-2xl border border-emerald-200 hover:border-emerald-400 shadow-sm transition cursor-pointer group">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold text-emerald-700 uppercase tracking-wider block">Receitas Realizadas</span>
+                        <span class="text-[11px] font-semibold text-emerald-700 group-hover:underline">Detalhes →</span>
+                    </div>
                     <span id="resumo-receitas" class="text-2xl font-bold text-emerald-800 mt-1 block">R$ 0,00</span>
                     <span class="text-[11px] text-emerald-600 mt-1 block">Mensalidades + Outras Arrecadações</span>
-                </div>
-                <div class="bg-amber-50 p-5 rounded-2xl border border-amber-200 shadow-sm">
-                    <span class="text-xs font-semibold text-amber-700 uppercase tracking-wider block">Pendente de Recebimento</span>
+                </button>
+
+                <button type="button" onclick="abrirModalPendentes()" class="text-left bg-amber-50 hover:bg-amber-100/70 p-5 rounded-2xl border border-amber-200 hover:border-amber-400 shadow-sm transition cursor-pointer group">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold text-amber-700 uppercase tracking-wider block">Pendente de Recebimento</span>
+                        <span class="text-[11px] font-semibold text-amber-700 group-hover:underline">Detalhes →</span>
+                    </div>
                     <span id="resumo-pendente" class="text-2xl font-bold text-amber-800 mt-1 block">R$ 0,00</span>
                     <span class="text-[11px] text-amber-600 mt-1 block">Mensalidades já vencidas</span>
-                </div>
-                <div class="bg-rose-50 p-5 rounded-2xl border border-rose-200 shadow-sm">
-                    <span class="text-xs font-semibold text-rose-700 uppercase tracking-wider block">Despesas / Investimentos</span>
+                </button>
+
+                <button type="button" onclick="abrirModalDespesas()" class="text-left bg-rose-50 hover:bg-rose-100/70 p-5 rounded-2xl border border-rose-200 hover:border-rose-400 shadow-sm transition cursor-pointer group">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold text-rose-700 uppercase tracking-wider block">Despesas / Investimentos</span>
+                        <span class="text-[11px] font-semibold text-rose-700 group-hover:underline">Detalhes →</span>
+                    </div>
                     <span id="resumo-despesas" class="text-2xl font-bold text-rose-800 mt-1 block">R$ 0,00</span>
                     <span class="text-[11px] text-rose-600 mt-1 block">Custos e investimentos executados</span>
-                </div>
+                </button>
+
                 <div class="bg-sky-50 p-5 rounded-2xl border border-sky-200 shadow-sm">
                     <span class="text-xs font-semibold text-sky-700 uppercase tracking-wider block">Saldo em Caixa</span>
                     <span id="resumo-saldo" class="text-2xl font-bold text-sky-800 mt-1 block">R$ 0,00</span>
                     <span class="text-[11px] text-sky-600 mt-1 block">Receita Realizada − Despesas</span>
-                </div>
-            </div>
-
-            <!-- Card Arrecadado por Observação (Mensalidade, Retiro e Outras) -->
-            <div class="bg-white rounded-2xl border border-stone-200 p-6 shadow-sm space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-100 pb-3">
-                    <div>
-                        <h3 class="font-bold text-stone-900 text-sm sm:text-base flex items-center gap-2">
-                            <span>📌</span> Arrecadado por Tipo / Observação
-                        </h3>
-                        <p class="text-xs text-stone-500">Total pago na aba Mensalidades separado por Mensalidade, Retiro e demais observações</p>
-                    </div>
-                    <span id="total-arrecadado-observacoes" class="text-sm font-bold text-emerald-800 bg-emerald-50 px-3 py-1 rounded-xl border border-emerald-200 w-max">R$ 0,00</span>
-                </div>
-                <div id="grid-arrecadado-observacoes" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    <p class="text-stone-400 text-xs col-span-full">Carregando totais por observação...</p>
                 </div>
             </div>
 
@@ -250,52 +246,98 @@
                     <p class="text-stone-500">Carregando mensalidades...</p>
                 </div>
             </div>
-
-            <!-- Seção Inferior -->
-            <div class="space-y-6 pt-4">
-                <!-- Card Outras Arrecadações -->
-                <div class="bg-white rounded-2xl border border-stone-200 p-6 shadow-sm space-y-4">
-                    <div class="flex justify-between items-center cursor-pointer select-none" onclick="alternarDetalhes('container-outras-receitas', 'btn-outras-receitas')">
-                        <div class="flex items-center gap-2">
-                            <h3 class="font-bold text-stone-900 flex items-center gap-2">
-                                <span>🎁</span> Outras Arrecadações & Pix
-                            </h3>
-                            <button id="btn-outras-receitas" class="text-xs text-red-700 hover:text-red-800 font-semibold underline ml-2">
-                                Ver detalhes ↓
-                            </button>
-                        </div>
-                        <span id="total-outras-receitas" class="text-sm font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-100">R$ 0,00</span>
-                    </div>
-                    <div id="container-outras-receitas" class="hidden space-y-2 text-sm max-h-80 overflow-y-auto pr-1 transition-all border-t border-stone-100 pt-3">
-                        <div id="lista-outras-receitas" class="space-y-2">
-                            <p class="text-stone-400">Nenhuma outra arrecadação registrada.</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Card Despesas -->
-                <div class="bg-white rounded-2xl border border-stone-200 p-6 shadow-sm space-y-4">
-                    <div class="flex justify-between items-center cursor-pointer select-none" onclick="alternarDetalhes('container-despesas', 'btn-despesas')">
-                        <div class="flex items-center gap-2">
-                            <h3 class="font-bold text-stone-900 flex items-center gap-2">
-                                <span>💸</span> Despesas & Investimentos
-                            </h3>
-                            <button id="btn-despesas" class="text-xs text-red-700 hover:text-red-800 font-semibold underline ml-2">
-                                Ver detalhes ↓
-                            </button>
-                        </div>
-                        <span id="total-despesas-card" class="text-sm font-bold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-lg border border-rose-100">R$ 0,00</span>
-                    </div>
-                    <div id="container-despesas" class="hidden space-y-2 text-sm max-h-80 overflow-y-auto pr-1 transition-all border-t border-stone-100 pt-3">
-                        <div id="lista-despesas" class="space-y-2">
-                            <p class="text-stone-400">Nenhuma despesa registrada.</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
         </section>
 
     </main>
+
+    <!-- MODAL DETALHES: RECEITAS REALIZADAS -->
+    <div id="modal-receitas-detalhes" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-3 sm:p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl transform transition-all my-auto">
+            <div class="bg-emerald-700 text-white px-5 py-4 flex justify-between items-center flex-shrink-0">
+                <span class="text-sm font-bold tracking-wider flex items-center gap-2">
+                    <span>💰</span> RECEITAS REALIZADAS
+                </span>
+                <button onclick="fecharModalReceitasRealizadas()" class="bg-black/20 hover:bg-black/30 text-white w-8 h-8 rounded-full flex items-center justify-center transition cursor-pointer text-xs font-bold">✕</button>
+            </div>
+            <div class="p-5 sm:p-6 space-y-5 overflow-y-auto flex-grow text-xs sm:text-sm">
+                <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center justify-between">
+                    <div>
+                        <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 block">Total Recebido</span>
+                        <span class="text-xs text-emerald-600">Mensalidades pagas + Outras arrecadações</span>
+                    </div>
+                    <span id="modal-receitas-total" class="text-xl sm:text-2xl font-bold text-emerald-800">R$ 0,00</span>
+                </div>
+
+                <div class="space-y-2.5">
+                    <h4 class="font-bold text-stone-900 text-xs uppercase tracking-wider">Por Tipo / Observação (Mensalidades)</h4>
+                    <div id="modal-receitas-observacoes" class="space-y-2"></div>
+                </div>
+
+                <div class="space-y-2.5 pt-3 border-t border-stone-100">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-stone-900 text-xs uppercase tracking-wider">🎁 Outras Arrecadações & Pix</h4>
+                        <span id="modal-outras-receitas-total" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200">R$ 0,00</span>
+                    </div>
+                    <div id="modal-outras-receitas-lista" class="space-y-2"></div>
+                </div>
+            </div>
+            <div class="bg-stone-50 px-5 py-3 flex justify-end border-t border-stone-100 flex-shrink-0">
+                <button onclick="fecharModalReceitasRealizadas()" class="bg-stone-800 hover:bg-stone-900 text-white text-xs sm:text-sm font-medium px-4 py-2 rounded-xl transition cursor-pointer shadow">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DETALHES: PENDENTE DE RECEBIMENTO -->
+    <div id="modal-pendentes-detalhes" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-3 sm:p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl transform transition-all my-auto">
+            <div class="bg-amber-600 text-white px-5 py-4 flex justify-between items-center flex-shrink-0">
+                <span class="text-sm font-bold tracking-wider flex items-center gap-2">
+                    <span>⏳</span> PENDENTE DE RECEBIMENTO
+                </span>
+                <button onclick="fecharModalPendentes()" class="bg-black/20 hover:bg-black/30 text-white w-8 h-8 rounded-full flex items-center justify-center transition cursor-pointer text-xs font-bold">✕</button>
+            </div>
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-grow text-xs sm:text-sm">
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between">
+                    <div>
+                        <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-800 block">Total Pendente</span>
+                        <span id="modal-pendentes-qtd" class="text-xs text-amber-700">0 parcela(s)</span>
+                    </div>
+                    <span id="modal-pendentes-total" class="text-xl sm:text-2xl font-bold text-amber-900">R$ 0,00</span>
+                </div>
+
+                <div id="modal-pendentes-lista" class="space-y-2"></div>
+            </div>
+            <div class="bg-stone-50 px-5 py-3 flex justify-end border-t border-stone-100 flex-shrink-0">
+                <button onclick="fecharModalPendentes()" class="bg-stone-800 hover:bg-stone-900 text-white text-xs sm:text-sm font-medium px-4 py-2 rounded-xl transition cursor-pointer shadow">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DETALHES: DESPESAS & INVESTIMENTOS -->
+    <div id="modal-despesas-detalhes" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-3 sm:p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl transform transition-all my-auto">
+            <div class="bg-rose-700 text-white px-5 py-4 flex justify-between items-center flex-shrink-0">
+                <span class="text-sm font-bold tracking-wider flex items-center gap-2">
+                    <span>💸</span> DESPESAS & INVESTIMENTOS
+                </span>
+                <button onclick="fecharModalDespesas()" class="bg-black/20 hover:bg-black/30 text-white w-8 h-8 rounded-full flex items-center justify-center transition cursor-pointer text-xs font-bold">✕</button>
+            </div>
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-grow text-xs sm:text-sm">
+                <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-center justify-between">
+                    <div>
+                        <span class="text-[11px] font-semibold uppercase tracking-wider text-rose-800 block">Total de Despesas</span>
+                        <span id="modal-despesas-qtd" class="text-xs text-rose-700">0 lançamento(s)</span>
+                    </div>
+                    <span id="modal-despesas-total" class="text-xl sm:text-2xl font-bold text-rose-900">R$ 0,00</span>
+                </div>
+
+                <div id="modal-despesas-lista" class="space-y-2"></div>
+            </div>
+            <div class="bg-stone-50 px-5 py-3 flex justify-end border-t border-stone-100 flex-shrink-0">
+                <button onclick="fecharModalDespesas()" class="bg-stone-800 hover:bg-stone-900 text-white text-xs sm:text-sm font-medium px-4 py-2 rounded-xl transition cursor-pointer shadow">Fechar</button>
+            </div>
+        </div>
+    </div>
 
     <!-- MODAL DAR BAIXA / DETALHES DO PAGAMENTO -->
     <div id="modal-baixa" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
@@ -556,6 +598,18 @@
         let filtrosCardCasal = {};
         let parcelaPendenteBaixa = null;
 
+        let resumoFinanceiroCache = {
+            receitasTotais: 0,
+            totalMensalidadesPagas: 0,
+            arrecadadoPorObs: {},
+            totalOutrasReceitas: 0,
+            outrasReceitasItens: [],
+            totalMensalidadesPendentes: 0,
+            pendentesItens: [],
+            totalDespesas: 0,
+            despesasItens: []
+        };
+
         function criarFiltroPadraoCard() {
             return { pagos: false, pendentes: true, aVencer: false };
         }
@@ -727,6 +781,136 @@
                 console.error('Erro na requisição Apps Script:', erro);
                 return { status: 'erro', mensagem: 'Falha de comunicação com o servidor.' };
             }
+        }
+
+        function abrirModalReceitasRealizadas() {
+            if (!isAdmin) return;
+            const { receitasTotais, arrecadadoPorObs, totalOutrasReceitas, outrasReceitasItens } = resumoFinanceiroCache;
+
+            document.getElementById('modal-receitas-total').innerText = formatarMoeda(receitasTotais);
+            document.getElementById('modal-outras-receitas-total').innerText = formatarMoeda(totalOutrasReceitas);
+
+            const chavesOrdenadas = Object.keys(arrecadadoPorObs).sort((a, b) => {
+                const normA = a.toLowerCase();
+                const normB = b.toLowerCase();
+                if (normA === 'mensalidade') return -1;
+                if (normB === 'mensalidade') return 1;
+                if (normA === 'retiro') return -1;
+                if (normB === 'retiro') return 1;
+                return a.localeCompare(b, 'pt-BR');
+            });
+
+            const containerObs = document.getElementById('modal-receitas-observacoes');
+            if (chavesOrdenadas.length === 0) {
+                containerObs.innerHTML = '<p class="text-stone-400 text-xs bg-stone-50 p-3 rounded-xl border border-stone-200">Nenhuma mensalidade paga no período selecionado.</p>';
+            } else {
+                containerObs.innerHTML = chavesOrdenadas.map(rotulo => {
+                    const info = arrecadadoPorObs[rotulo];
+                    const isRetiro = rotulo.toLowerCase().includes('retiro');
+                    const isMensalidade = rotulo.toLowerCase() === 'mensalidade';
+
+                    const boxClass = isRetiro
+                        ? 'bg-amber-50/70 border-amber-200 text-amber-900'
+                        : isMensalidade
+                            ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
+                            : 'bg-sky-50/70 border-sky-200 text-sky-900';
+
+                    return `
+                        <div class="p-3 rounded-xl border ${boxClass} flex items-center justify-between gap-3">
+                            <div>
+                                <span class="font-bold block">📌 ${rotulo}</span>
+                                <span class="text-[11px] text-stone-500">${info.qtd} pagamento(s)</span>
+                            </div>
+                            <span class="font-bold whitespace-nowrap">${formatarMoeda(info.total)}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const containerOutras = document.getElementById('modal-outras-receitas-lista');
+            if (!outrasReceitasItens || outrasReceitasItens.length === 0) {
+                containerOutras.innerHTML = '<p class="text-stone-400 text-xs bg-stone-50 p-3 rounded-xl border border-stone-200">Nenhuma outra arrecadação ou Pix no período selecionado.</p>';
+            } else {
+                containerOutras.innerHTML = outrasReceitasItens.map(item => `
+                    <div class="flex justify-between items-center bg-stone-50 p-3 rounded-xl border border-stone-200">
+                        <div>
+                            <p class="font-semibold text-stone-800">${item.desc}</p>
+                            <p class="text-[11px] text-stone-400">${item.data || 'Data não inf.'}</p>
+                        </div>
+                        <span class="font-bold text-emerald-700">${formatarMoeda(item.val)}</span>
+                    </div>
+                `).join('');
+            }
+
+            document.getElementById('modal-receitas-detalhes').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function fecharModalReceitasRealizadas() {
+            document.getElementById('modal-receitas-detalhes').classList.add('hidden');
+            document.body.style.overflow = 'auto';
+        }
+
+        function abrirModalPendentes() {
+            if (!isAdmin) return;
+            const { totalMensalidadesPendentes, pendentesItens } = resumoFinanceiroCache;
+
+            document.getElementById('modal-pendentes-total').innerText = formatarMoeda(totalMensalidadesPendentes);
+            document.getElementById('modal-pendentes-qtd').innerText = `${pendentesItens.length} parcela(s) pendente(s)`;
+
+            const listaEl = document.getElementById('modal-pendentes-lista');
+            if (!pendentesItens || pendentesItens.length === 0) {
+                listaEl.innerHTML = '<p class="text-stone-400 text-xs bg-stone-50 p-3 rounded-xl border border-stone-200">Nenhuma mensalidade pendente no período selecionado.</p>';
+            } else {
+                listaEl.innerHTML = pendentesItens.map(item => `
+                    <div class="flex justify-between items-center gap-3 bg-amber-50/50 p-3 rounded-xl border border-amber-200">
+                        <div class="min-w-0">
+                            <p class="font-bold text-stone-900 truncate">${item.casal}</p>
+                            <p class="text-[11px] text-stone-600">${item.mes} • 📌 ${item.obsExibicao}${item.dataPrevistaStr ? ` • Prev: ${item.dataPrevistaStr}` : ''}</p>
+                        </div>
+                        <span class="font-bold text-amber-800 whitespace-nowrap">${formatarMoeda(item.valor)}</span>
+                    </div>
+                `).join('');
+            }
+
+            document.getElementById('modal-pendentes-detalhes').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function fecharModalPendentes() {
+            document.getElementById('modal-pendentes-detalhes').classList.add('hidden');
+            document.body.style.overflow = 'auto';
+        }
+
+        function abrirModalDespesas() {
+            if (!isAdmin) return;
+            const { totalDespesas, despesasItens } = resumoFinanceiroCache;
+
+            document.getElementById('modal-despesas-total').innerText = formatarMoeda(totalDespesas);
+            document.getElementById('modal-despesas-qtd').innerText = `${despesasItens.length} despesa(s)`;
+
+            const listaEl = document.getElementById('modal-despesas-lista');
+            if (!despesasItens || despesasItens.length === 0) {
+                listaEl.innerHTML = '<p class="text-stone-400 text-xs bg-stone-50 p-3 rounded-xl border border-stone-200">Nenhuma despesa registrada no período selecionado.</p>';
+            } else {
+                listaEl.innerHTML = despesasItens.map(item => `
+                    <div class="flex justify-between items-center gap-3 bg-rose-50/40 p-3 rounded-xl border border-rose-200">
+                        <div class="min-w-0">
+                            <p class="font-bold text-stone-900 truncate">${item.desc}</p>
+                            <p class="text-[11px] text-stone-500">${item.cat ? item.cat + ' • ' : ''}${item.data || 'Data não inf.'}</p>
+                        </div>
+                        <span class="font-bold text-rose-700 whitespace-nowrap">${formatarMoeda(item.val)}</span>
+                    </div>
+                `).join('');
+            }
+
+            document.getElementById('modal-despesas-detalhes').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function fecharModalDespesas() {
+            document.getElementById('modal-despesas-detalhes').classList.add('hidden');
+            document.body.style.overflow = 'auto';
         }
 
         function abrirModalBaixa(cardIndex, itemIndex) {
@@ -1044,67 +1228,6 @@
                             </span>
                             ${botaoAcao}
                         </div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function renderizarArrecadadoObservacoes(arrecadadoPorObs, totalMensalidadesPagas) {
-            const gridObs = document.getElementById('grid-arrecadado-observacoes');
-            const totalEl = document.getElementById('total-arrecadado-observacoes');
-            if (!gridObs || !totalEl) return;
-
-            totalEl.innerText = formatarMoeda(totalMensalidadesPagas);
-
-            const chavesOrdenadas = Object.keys(arrecadadoPorObs).sort((a, b) => {
-                const normA = a.toLowerCase();
-                const normB = b.toLowerCase();
-                if (normA === 'mensalidade') return -1;
-                if (normB === 'mensalidade') return 1;
-                if (normA === 'retiro') return -1;
-                if (normB === 'retiro') return 1;
-                return a.localeCompare(b, 'pt-BR');
-            });
-
-            if (chavesOrdenadas.length === 0) {
-                gridObs.innerHTML = `
-                    <div class="bg-stone-50 border border-stone-200 rounded-xl p-3.5 text-xs text-stone-500 col-span-full">
-                        Nenhuma mensalidade paga no período selecionado.
-                    </div>
-                `;
-                return;
-            }
-
-            gridObs.innerHTML = chavesOrdenadas.map(rotulo => {
-                const info = arrecadadoPorObs[rotulo];
-                const isRetiro = rotulo.toLowerCase().includes('retiro');
-                const isMensalidade = rotulo.toLowerCase() === 'mensalidade';
-
-                const cardClass = isRetiro
-                    ? 'bg-amber-50/70 border-amber-200'
-                    : isMensalidade
-                        ? 'bg-emerald-50/70 border-emerald-200'
-                        : 'bg-sky-50/70 border-sky-200';
-
-                const labelClass = isRetiro
-                    ? 'text-amber-800'
-                    : isMensalidade
-                        ? 'text-emerald-800'
-                        : 'text-sky-800';
-
-                const valClass = isRetiro
-                    ? 'text-amber-900'
-                    : isMensalidade
-                        ? 'text-emerald-900'
-                        : 'text-sky-900';
-
-                return `
-                    <div class="p-3.5 rounded-xl border ${cardClass} flex items-center justify-between gap-3">
-                        <div class="min-w-0">
-                            <span class="text-xs font-bold block truncate ${labelClass}">📌 ${rotulo}</span>
-                            <span class="text-[11px] text-stone-500 block">${info.qtd} pagamento(s)</span>
-                        </div>
-                        <span class="text-sm sm:text-base font-bold whitespace-nowrap ${valClass}">${formatarMoeda(info.total)}</span>
                     </div>
                 `;
             }).join('');
@@ -1730,6 +1853,7 @@
             let totalMensalidadesPagas = 0;
             let totalMensalidadesPendentes = 0;
             const arrecadadoPorObs = {};
+            const pendentesItens = [];
             const casaisMap = {};
 
             mensalidadesBrutas.forEach(row => {
@@ -1761,6 +1885,13 @@
                     arrecadadoPorObs[obsExibicao].qtd += 1;
                 } else if (!ehFuturaNaoVencida) {
                     totalMensalidadesPendentes += valor;
+                    pendentesItens.push({
+                        casal,
+                        mes,
+                        valor,
+                        dataPrevistaStr,
+                        obsExibicao
+                    });
                 }
 
                 if (!casaisMap[casal]) {
@@ -1778,8 +1909,6 @@
                     ehFuturaNaoVencida
                 });
             });
-
-            renderizarArrecadadoObservacoes(arrecadadoPorObs, totalMensalidadesPagas);
 
             const gridCasais = document.getElementById('grid-mensalidades-casais');
             const nomesCasais = Object.keys(casaisMap);
@@ -1842,86 +1971,63 @@
             }
 
             let totalOutrasReceitas = 0;
-            const listaOutras = document.getElementById('lista-outras-receitas');
+            const outrasReceitasItens = [];
 
-            const outrasFiltradas = outrasReceitasBrutas.filter(row => {
-                if (mesFiltroSelecionado === 'TODOS') return true;
-                const dataStr = pegarValor(row, ['data', 'recebimento']);
-                const dt = converterDataParaObjeto(dataStr);
-                if (dt) {
+            outrasReceitasBrutas.forEach(row => {
+                if (mesFiltroSelecionado !== 'TODOS') {
+                    const dataStr = pegarValor(row, ['data', 'recebimento']);
+                    const dt = converterDataParaObjeto(dataStr);
+                    if (!dt) return;
                     const mes = String(dt.getMonth() + 1).padStart(2, '0');
-                    return `${mes}/${dt.getFullYear()}` === mesFiltroSelecionado;
+                    if (`${mes}/${dt.getFullYear()}` !== mesFiltroSelecionado) return;
                 }
-                return false;
+
+                const desc = pegarValor(row, ['origem', 'descricao', 'titulo', 'nome']) || 'Arrecadação';
+                const val = converterParaNumero(pegarValor(row, ['valor', 'quantia']));
+                const data = pegarValor(row, ['data', 'recebimento']);
+                totalOutrasReceitas += val;
+                outrasReceitasItens.push({ desc, val, data });
             });
-
-            if (outrasFiltradas.length === 0) {
-                listaOutras.innerHTML = '<p class="text-stone-400 text-xs">Nenhuma outra arrecadação no período.</p>';
-            } else {
-                listaOutras.innerHTML = outrasFiltradas.map(row => {
-                    const desc = pegarValor(row, ['origem', 'descricao', 'titulo', 'nome']) || 'Arrecadação';
-                    const val = converterParaNumero(pegarValor(row, ['valor', 'quantia']));
-                    const data = pegarValor(row, ['data', 'recebimento']);
-                    totalOutrasReceitas += val;
-
-                    return `
-                        <div class="flex justify-between items-center bg-stone-50 p-2.5 rounded-xl border border-stone-100">
-                            <div>
-                                <p class="font-semibold text-stone-800">${desc}</p>
-                                <p class="text-[11px] text-stone-400">${data || 'Data não inf.'}</p>
-                            </div>
-                            <span class="font-bold text-emerald-700">${formatarMoeda(val)}</span>
-                        </div>
-                    `;
-                }).join('');
-            }
 
             let totalDespesas = 0;
-            const listaDespesas = document.getElementById('lista-despesas');
+            const despesasItens = [];
 
-            const despesasFiltradas = despesasBrutas.filter(row => {
-                if (mesFiltroSelecionado === 'TODOS') return true;
-                const dataStr = pegarValor(row, ['data', 'pagamento']);
-                const dt = converterDataParaObjeto(dataStr);
-                if (dt) {
+            despesasBrutas.forEach(row => {
+                if (mesFiltroSelecionado !== 'TODOS') {
+                    const dataStr = pegarValor(row, ['data', 'pagamento']);
+                    const dt = converterDataParaObjeto(dataStr);
+                    if (!dt) return;
                     const mes = String(dt.getMonth() + 1).padStart(2, '0');
-                    return `${mes}/${dt.getFullYear()}` === mesFiltroSelecionado;
+                    if (`${mes}/${dt.getFullYear()}` !== mesFiltroSelecionado) return;
                 }
-                return false;
+
+                const desc = pegarValor(row, ['descricao', 'item', 'nome']) || 'Despesa';
+                const cat = pegarValor(row, ['categoria', 'tipo']);
+                const val = converterParaNumero(pegarValor(row, ['valor', 'custo']));
+                const data = pegarValor(row, ['data', 'pagamento']);
+                totalDespesas += val;
+                despesasItens.push({ desc, cat, val, data });
             });
-
-            if (despesasFiltradas.length === 0) {
-                listaDespesas.innerHTML = '<p class="text-stone-400 text-xs">Nenhuma despesa no período.</p>';
-            } else {
-                listaDespesas.innerHTML = despesasFiltradas.map(row => {
-                    const desc = pegarValor(row, ['descricao', 'item', 'nome']) || 'Despesa';
-                    const cat = pegarValor(row, ['categoria', 'tipo']);
-                    const val = converterParaNumero(pegarValor(row, ['valor', 'custo']));
-                    const data = pegarValor(row, ['data', 'pagamento']);
-                    totalDespesas += val;
-
-                    return `
-                        <div class="flex justify-between items-center bg-stone-50 p-2.5 rounded-xl border border-stone-100">
-                            <div>
-                                <p class="font-semibold text-stone-800">${desc}</p>
-                                <p class="text-[11px] text-stone-400">${cat ? cat + ' • ' : ''}${data || 'Data não inf.'}</p>
-                            </div>
-                            <span class="font-bold text-rose-700">${formatarMoeda(val)}</span>
-                        </div>
-                    `;
-                }).join('');
-            }
 
             const receitasTotais = totalMensalidadesPagas + totalOutrasReceitas;
             const saldoCaixa = receitasTotais - totalDespesas;
+
+            resumoFinanceiroCache = {
+                receitasTotais,
+                totalMensalidadesPagas,
+                arrecadadoPorObs,
+                totalOutrasReceitas,
+                outrasReceitasItens,
+                totalMensalidadesPendentes,
+                pendentesItens,
+                totalDespesas,
+                despesasItens
+            };
 
             document.getElementById('resumo-receitas').innerText = formatarMoeda(receitasTotais);
             document.getElementById('resumo-pendente').innerText = formatarMoeda(totalMensalidadesPendentes);
             document.getElementById('resumo-despesas').innerText = formatarMoeda(totalDespesas);
             document.getElementById('resumo-saldo').innerText = formatarMoeda(saldoCaixa);
-
-            document.getElementById('total-outras-receitas').innerText = formatarMoeda(totalOutrasReceitas);
-            document.getElementById('total-despesas-card').innerText = formatarMoeda(totalDespesas);
 
             if (notificar) mostrarToast('Dados sincronizados com a planilha!', 'sucesso');
         }
@@ -1933,6 +2039,9 @@
             const modalLogin = document.getElementById('modal-login-admin');
             const modalLancamento = document.getElementById('modal-lancamento');
             const modalBaixa = document.getElementById('modal-baixa');
+            const modalReceitas = document.getElementById('modal-receitas-detalhes');
+            const modalPendentes = document.getElementById('modal-pendentes-detalhes');
+            const modalDespesas = document.getElementById('modal-despesas-detalhes');
 
             if (event.target === modalCasal) fecharModalCasal();
             if (event.target === modalAcao) fecharModalAcao();
@@ -1940,6 +2049,9 @@
             if (event.target === modalLogin) fecharModalLoginAdmin();
             if (event.target === modalLancamento) fecharModalLancamento();
             if (event.target === modalBaixa) fecharModalBaixa();
+            if (event.target === modalReceitas) fecharModalReceitasRealizadas();
+            if (event.target === modalPendentes) fecharModalPendentes();
+            if (event.target === modalDespesas) fecharModalDespesas();
         }
     </script>
 </body>
