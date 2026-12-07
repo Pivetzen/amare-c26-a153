@@ -529,7 +529,6 @@
     <!-- Lógica JavaScript -->
     <script>
         const SPREADSHEET_ID = '1bc_VUUks33mKZ67e3mA3O4SLWW_KN9AzTiUkY5ZaKZc';
-        // COLE AQUI A URL DO SEU GOOGLE APPS SCRIPT IMPLANTADO COMO APP DA WEB:
         const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxi5kVQrL37_T0RRTaQ3C5fziv-t3iHtNbUHIHIoNGj81sjkmAPs39IIm83kqOKFosElg/exec';
 
         let todosOsCasais = [];
@@ -770,8 +769,8 @@
 
             if (res.status === 'sucesso') {
                 fecharModalBaixa();
-                mostrarToast(`${res.mensagem} (${dataFormatada} • ${formaPagamento})`, 'sucesso');
-                setTimeout(() => carregarGerenciamentoCompleto(), 1200);
+                mostrarToast(`${res.mensagem} (${dataFormatada})`, 'sucesso');
+                setTimeout(() => carregarGerenciamentoCompleto(), 1500);
             } else {
                 mostrarToast(res.mensagem || 'Erro ao salvar pagamento.', 'erro');
             }
@@ -803,7 +802,7 @@
 
             if (res.status === 'sucesso') {
                 mostrarToast('Pagamento estornado na planilha!', 'sucesso');
-                setTimeout(() => carregarGerenciamentoCompleto(), 1200);
+                setTimeout(() => carregarGerenciamentoCompleto(), 1500);
             } else {
                 mostrarToast(res.mensagem || 'Erro ao estornar.', 'erro');
             }
@@ -872,7 +871,7 @@
             if (res.status === 'sucesso') {
                 fecharModalLancamento();
                 mostrarToast(res.mensagem, 'sucesso');
-                setTimeout(() => carregarGerenciamentoCompleto(), 1200);
+                setTimeout(() => carregarGerenciamentoCompleto(), 1500);
             } else {
                 mostrarToast(res.mensagem || 'Erro ao salvar lançamento.', 'erro');
             }
@@ -1657,7 +1656,7 @@
                 const mes = pegarValor(row, ['mes', 'referencia', 'descricao']) || 'Mês';
                 const valor = converterParaNumero(pegarValor(row, ['valor', 'cobrado', 'mensalidade']));
                 const dataPrevistaStr = pegarValor(row, ['prevista', 'data prevista', 'vencimento']);
-                const dataPagamentoStr = pegarValor(row, ['pagamento', 'data pagamento', 'pago em']).trim();
+                const dataPagamentoStr = pegarValor(row, ['data pagamento', 'pagamento', 'pago em']).trim();
                 const observacaoOriginal = pegarValor(row, ['observacao', 'obs']).trim();
                 const obsExibicao = observacaoOriginal || 'Mensalidade';
 
